@@ -35,6 +35,7 @@ mod test_snapshots;
 mod test_storage;
 mod test_streaks;
 mod test_subscriptions;
+mod test_supporters;
 mod test_tips;
 mod test_ttl_desync;
 mod test_update_profile;

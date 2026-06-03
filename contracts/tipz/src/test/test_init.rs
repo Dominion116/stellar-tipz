@@ -32,7 +32,7 @@ fn setup() -> (Env, TipzContractClient<'static>, Address, Address, Address) {
     (env, client, admin, fee_collector, native_token)
 }
 
-pub fn setup_test_contract<'a>(env: &'a Env, admin: &'a Address) -> TipzContractClient<'a> {
+pub fn setup_test_contract_with_admin<'a>(env: &'a Env, admin: &'a Address) -> TipzContractClient<'a> {
     let contract_id = env.register_contract(None, TipzContract);
     let client = TipzContractClient::new(env, &contract_id);
     let fee_collector = Address::generate(env);

@@ -487,3 +487,56 @@ pub struct RefundConfig {
     /// Non-refundable fee percentage in basis points (default 200 = 2%)
     pub non_refundable_fee_bps: u32,
 }
+
+// ── Supporter tracking ────────────────────────────────────────────────────────
+
+/// Tier classification for a supporter based on their tip count toward a creator.
+///
+/// | Tier    | Tip count |
+/// |---------|-----------|
+/// | New     | < 5       |
+/// | Regular | 5 – 19    |
+/// | Super   | 20 – 49   |
+/// | Patron  | ≥ 50      |
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub enum SupporterTier {
+    New,
+    Regular,
+    Super,
+    Patron,
+}
+
+/// Per-creator supporter statistics stored in persistent storage.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct SupporterStats {
+    /// Supporter address
+    pub supporter: Address,
+    /// Creator being supported
+    pub creator: Address,
+    /// Total number of tips sent to this creator
+    pub tip_count: u32,
+    /// Cumulative tip amount in stroops
+    pub total_amount: i128,
+    /// Timestamp of the first tip
+    pub first_tip: u64,
+    /// Timestamp of the most recent tip
+    pub last_tip: u64,
+    /// Computed loyalty tier
+    pub tier: SupporterTier,
+}
+
+/// A ranked entry in a creator's top-supporters list.
+#[contracttype]
+#[derive(Clone, Debug, PartialEq)]
+pub struct SupporterEntry {
+    /// Supporter address
+    pub supporter: Address,
+    /// Total number of tips to this creator
+    pub tip_count: u32,
+    /// Cumulative tip amount in stroops
+    pub total_amount: i128,
+    /// Computed loyalty tier
+    pub tier: SupporterTier,
+}
