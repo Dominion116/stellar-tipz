@@ -27,6 +27,7 @@ mod refund;
 mod stats;
 mod storage;
 mod streaks;
+mod supporters;
 mod subscription;
 mod tips;
 mod token;
@@ -42,7 +43,8 @@ use soroban_sdk::{contract, contractimpl, Address, BytesN, Env, String, Vec};
 use crate::errors::ContractError;
 use crate::types::{
     AdminChangeHistoryEntry, AdminChangeProposal, BatchSkip, ContractConfig, ContractStats,
-    CreditBreakdown, CreditTier, LeaderboardEntry, Profile, ProfileWithDeactivation, Tip,
+    CreditBreakdown, CreditTier, LeaderboardEntry, Profile, ProfileWithDeactivation,
+    SupporterEntry, SupporterStats, Tip,
 };
 
 /// The current contract interface version, stored on-chain during initialization.
@@ -349,6 +351,33 @@ impl TipzContract {
         }
 
         Ok(streaks::get_streak(&env, &supporter, &creator))
+    }
+
+    // ──────────────────────────────────────────────
+    // Supporter Tracking
+    // ──────────────────────────────────────────────
+
+    /// Return up to `limit` top supporters for `creator`, ranked by cumulative tip amount.
+    ///
+    /// Results are sorted descending by `total_amount`.
+    /// Passing `limit = 0` returns all stored entries (up to `MAX_TOP_SUPPORTERS`).
+    pub fn get_top_supporters(
+        env: Env,
+        creator: Address,
+        limit: u32,
+    ) -> Vec<SupporterEntry> {
+        supporters::get_top_supporters(&env, &creator, limit)
+    }
+
+    /// Return the supporter stats for a specific (creator, supporter) pair.
+    ///
+    /// Returns a zeroed-out record when the supporter has never tipped this creator.
+    pub fn get_supporter_stats(
+        env: Env,
+        creator: Address,
+        supporter: Address,
+    ) -> SupporterStats {
+        supporters::get_supporter_stats(&env, &creator, &supporter)
     }
 
     // ──────────────────────────────────────────────

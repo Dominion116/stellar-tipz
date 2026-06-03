@@ -594,3 +594,61 @@ pub fn emit_refund_auto_approved(env: &Env, tip_id: u32, tipper: &Address, refun
         (tip_id, tipper.clone(), refund_amount),
     );
 }
+
+// ── Scheduled tip events ─────────────────────────────────────────────────────
+
+/// Topics : `("scheduled", "created")`
+#[allow(clippy::too_many_arguments)]
+pub fn emit_scheduled_tip_created(
+    env: &Env,
+    id: u32,
+    sender: &Address,
+    creator: &Address,
+    amount: i128,
+    deliver_at: u64,
+) {
+    env.events().publish(
+        (Symbol::new(env, "scheduled"), symbol_short!("created")),
+        (id, sender.clone(), creator.clone(), amount, deliver_at),
+    );
+}
+
+/// Topics : `("scheduled", "deliverd")`
+pub fn emit_scheduled_tip_delivered(env: &Env, id: u32, creator: &Address) {
+    env.events().publish(
+        (Symbol::new(env, "scheduled"), symbol_short!("deliverd")),
+        (id, creator.clone()),
+    );
+}
+
+/// Topics : `("scheduled", "canceld")`
+pub fn emit_scheduled_tip_cancelled(
+    env: &Env,
+    id: u32,
+    sender: &Address,
+    refund_amount: i128,
+    cancellation_fee: i128,
+) {
+    env.events().publish(
+        (Symbol::new(env, "scheduled"), symbol_short!("canceld")),
+        (id, sender.clone(), refund_amount, cancellation_fee),
+    );
+}
+
+// ── Supporter events ──────────────────────────────────────────────────────────
+
+/// Topics : `("supporter", "topchg")`
+/// Data   : `(creator: Address, new_top: Address, total_amount: i128)`
+///
+/// Emitted when the #1 supporter of a creator changes.
+pub fn emit_top_supporter_changed(
+    env: &Env,
+    creator: &Address,
+    new_top: &Address,
+    total_amount: i128,
+) {
+    env.events().publish(
+        (Symbol::new(env, "supporter"), symbol_short!("topchg")),
+        (creator.clone(), new_top.clone(), total_amount),
+    );
+}

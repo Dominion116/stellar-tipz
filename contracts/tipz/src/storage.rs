@@ -163,6 +163,18 @@ pub enum ExtendedDataKey {
     RefundRequest(u32),
     /// Refund configuration
     RefundConfig,
+    /// Per-creator supporter statistics keyed by (creator, supporter)
+    SupporterStats(Address, Address),
+    /// Ranked top-supporters list for a creator
+    TopSupporters(Address),
+    /// Global scheduled-tip counter
+    ScheduledTipCount,
+    /// Individual scheduled tip by ID
+    ScheduledTip(u32),
+    /// Scheduled tip IDs indexed by sender address
+    SenderScheduledTips(Address),
+    /// Scheduled tip IDs indexed by creator address
+    CreatorScheduledTips(Address),
 }
 
 /// Storage keys for compact performance caches.
@@ -1815,4 +1827,120 @@ pub fn add_token_balance(env: &Env, creator: &Address, token: &Address, amount: 
     let new_balance = current.checked_add(amount).ok_or(ContractError::OverflowError)?;
     set_token_balance(env, creator, token, new_balance);
     Ok(new_balance)
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Supporter tracking storage functions
+// ──────────────────────────────────────────────────────────────────────────────
+
+/// Return supporter stats for a (creator, supporter) pair, if any.
+pub fn get_supporter_stats(
+    env: &Env,
+    creator: &Address,
+    supporter: &Address,
+) -> Option<crate::types::SupporterStats> {
+    env.storage()
+        .persistent()
+        .get(&ExtendedDataKey::SupporterStats(creator.clone(), supporter.clone()))
+}
+
+/// Persist supporter stats for a (creator, supporter) pair and bump TTL.
+pub fn set_supporter_stats(env: &Env, stats: &crate::types::SupporterStats) {
+    let key = ExtendedDataKey::SupporterStats(stats.creator.clone(), stats.supporter.clone());
+    env.storage().persistent().set(&key, stats);
+    env.storage().persistent().extend_ttl(&key, PROFILE_TTL_MIN_LEDGERS, PROFILE_TTL_MAX_LEDGERS);
+}
+
+/// Return the ranked top-supporters list for a creator.
+pub fn get_top_supporters(env: &Env, creator: &Address) -> soroban_sdk::Vec<crate::types::SupporterEntry> {
+    env.storage()
+        .persistent()
+        .get(&ExtendedDataKey::TopSupporters(creator.clone()))
+        .unwrap_or(soroban_sdk::Vec::new(env))
+}
+
+/// Persist the ranked top-supporters list for a creator and bump TTL.
+pub fn set_top_supporters(env: &Env, creator: &Address, list: &soroban_sdk::Vec<crate::types::SupporterEntry>) {
+    let key = ExtendedDataKey::TopSupporters(creator.clone());
+    env.storage().persistent().set(&key, list);
+    env.storage().persistent().extend_ttl(&key, PROFILE_TTL_MIN_LEDGERS, PROFILE_TTL_MAX_LEDGERS);
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Scheduled tip storage functions
+// ──────────────────────────────────────────────────────────────────────────────
+
+/// Allocate the next scheduled-tip ID (returns the pre-increment value).
+pub fn increment_scheduled_tip_count(env: &Env) -> u32 {
+    let count: u32 = env
+        .storage()
+        .instance()
+        .get(&ExtendedDataKey::ScheduledTipCount)
+        .unwrap_or(0);
+    env.storage()
+        .instance()
+        .set(&ExtendedDataKey::ScheduledTipCount, &(count + 1));
+    count
+}
+
+/// Return a scheduled tip by ID, or `None` if it doesn't exist.
+pub fn get_scheduled_tip(env: &Env, id: u32) -> Option<crate::types::ScheduledTip> {
+    env.storage()
+        .persistent()
+        .get(&ExtendedDataKey::ScheduledTip(id))
+}
+
+/// Persist a scheduled tip and bump its TTL.
+pub fn set_scheduled_tip(env: &Env, id: u32, tip: &crate::types::ScheduledTip) {
+    let key = ExtendedDataKey::ScheduledTip(id);
+    env.storage().persistent().set(&key, tip);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, PROFILE_TTL_MIN_LEDGERS, PROFILE_TTL_MAX_LEDGERS);
+}
+
+/// Append a scheduled-tip ID to the sender's index.
+pub fn add_sender_scheduled_tip(env: &Env, sender: &Address, tip_id: u32) {
+    let key = ExtendedDataKey::SenderScheduledTips(sender.clone());
+    let mut ids: soroban_sdk::Vec<u32> = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .unwrap_or(soroban_sdk::Vec::new(env));
+    ids.push_back(tip_id);
+    env.storage().persistent().set(&key, &ids);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, PROFILE_TTL_MIN_LEDGERS, PROFILE_TTL_MAX_LEDGERS);
+}
+
+/// Return all scheduled-tip IDs for a sender (in insertion order).
+pub fn get_sender_scheduled_tip_ids(env: &Env, sender: &Address) -> soroban_sdk::Vec<u32> {
+    env.storage()
+        .persistent()
+        .get(&ExtendedDataKey::SenderScheduledTips(sender.clone()))
+        .unwrap_or(soroban_sdk::Vec::new(env))
+}
+
+/// Append a scheduled-tip ID to the creator's index.
+pub fn add_creator_scheduled_tip(env: &Env, creator: &Address, tip_id: u32) {
+    let key = ExtendedDataKey::CreatorScheduledTips(creator.clone());
+    let mut ids: soroban_sdk::Vec<u32> = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .unwrap_or(soroban_sdk::Vec::new(env));
+    ids.push_back(tip_id);
+    env.storage().persistent().set(&key, &ids);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, PROFILE_TTL_MIN_LEDGERS, PROFILE_TTL_MAX_LEDGERS);
+}
+
+/// Return all scheduled-tip IDs for a creator (in insertion order).
+pub fn get_creator_scheduled_tip_ids(env: &Env, creator: &Address) -> soroban_sdk::Vec<u32> {
+    env.storage()
+        .persistent()
+        .get(&ExtendedDataKey::CreatorScheduledTips(creator.clone()))
+        .unwrap_or(soroban_sdk::Vec::new(env))
 }

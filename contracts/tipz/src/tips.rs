@@ -12,8 +12,9 @@ use crate::events::emit_tip_sent;
 use crate::leaderboard;
 use crate::storage::{self, DataKey};
 use crate::streaks;
+use crate::supporters;
 use crate::token;
-use crate::types::Tip;
+use crate::types::{ScheduledTip, Tip};
 use crate::validation::{validate_message, validate_tip_for_creator};
 
 /// Create a new [`Tip`] record and store it in temporary storage.
@@ -207,6 +208,19 @@ pub fn send_tip(
 
     // Update streak tracking before recomputing the creator score.
     streaks::record_tip_streak(env, tipper, creator);
+
+    // Update supporter stats and fire TopSupporterChanged when the #1 spot changes.
+    let top_changed = supporters::record_supporter_tip(env, creator, tipper, amount);
+    if top_changed {
+        if let Some(top_entry) = storage::get_top_supporters(env, creator).get(0) {
+            crate::events::emit_top_supporter_changed(
+                env,
+                creator,
+                &top_entry.supporter,
+                top_entry.total_amount,
+            );
+        }
+    }
 
     // Update credit score based on new tip totals
     profile.credit_score =

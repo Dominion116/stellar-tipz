@@ -53,15 +53,15 @@ pub enum ContractError {
     /// Profile is inactive beyond the cleanup threshold
     ProfileInactive = 39,
     /// Refund request window has expired
-    RefundWindowExpired = 38,
+    RefundWindowExpired = 44,
     /// Refund has already been requested for this tip
-    RefundAlreadyRequested = 39,
+    RefundAlreadyRequested = 45,
     /// Refund has already been processed
-    RefundAlreadyProcessed = 40,
+    RefundAlreadyProcessed = 46,
     /// No refund request exists for this tip
-    NoRefundRequest = 41,
+    NoRefundRequest = 47,
     /// Only the tipper can request a refund
-    NotTipper = 42,
+    NotTipper = 48,
     /// Only the creator can approve/reject a refund
-    NotCreator = 43,
+    NotCreator = 49,
 }
