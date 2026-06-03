@@ -6,7 +6,7 @@ use soroban_sdk::{
 };
 
 use crate::multisig::Action;
-use crate::test::test_init::setup_test_contract;
+use crate::test::test_init::{setup_test_contract, setup_test_contract_with_admin};
 use crate::TipzContractClient;
 
 #[test]
@@ -19,7 +19,7 @@ fn test_multisig_pause() {
     let signer2 = Address::generate(&env);
     let signer3 = Address::generate(&env);
 
-    let client = setup_test_contract(&env, &admin);
+    let client = setup_test_contract_with_admin(&env, &admin);
 
     // Set up multi-sig with 2-of-3 requirement
     let signers = vec![&env, signer1.clone(), signer2.clone(), signer3.clone()];
@@ -47,7 +47,7 @@ fn test_proposal_expiry() {
     let signer1 = Address::generate(&env);
     let signer2 = Address::generate(&env);
 
-    let client = setup_test_contract(&env, &admin);
+    let client = setup_test_contract_with_admin(&env, &admin);
 
     let signers = vec![&env, signer1.clone(), signer2.clone()];
     client.set_multisig_config(&admin, &2, &signers);
@@ -72,7 +72,7 @@ fn test_multisig_fee_change() {
     let signer1 = Address::generate(&env);
     let signer2 = Address::generate(&env);
 
-    let client = setup_test_contract(&env, &admin);
+    let client = setup_test_contract_with_admin(&env, &admin);
 
     let signers = vec![&env, signer1.clone(), signer2.clone()];
     client.set_multisig_config(&admin, &2, &signers);
@@ -98,7 +98,7 @@ fn test_multisig_admin_rotation() {
     let signer1 = Address::generate(&env);
     let signer2 = Address::generate(&env);
 
-    let client = setup_test_contract(&env, &admin);
+    let client = setup_test_contract_with_admin(&env, &admin);
 
     let signers = vec![&env, signer1.clone(), signer2.clone()];
     client.set_multisig_config(&admin, &2, &signers);
@@ -123,7 +123,7 @@ fn test_get_pending_proposals() {
     let signer1 = Address::generate(&env);
     let signer2 = Address::generate(&env);
 
-    let client = setup_test_contract(&env, &admin);
+    let client = setup_test_contract_with_admin(&env, &admin);
 
     let signers = vec![&env, signer1.clone(), signer2.clone()];
     client.set_multisig_config(&admin, &2, &signers);
@@ -147,7 +147,7 @@ fn test_unauthorized_signer() {
     let signer2 = Address::generate(&env);
     let unauthorized = Address::generate(&env);
 
-    let client = setup_test_contract(&env, &admin);
+    let client = setup_test_contract_with_admin(&env, &admin);
 
     let signers = vec![&env, signer1.clone(), signer2.clone()];
     client.set_multisig_config(&admin, &2, &signers);
@@ -165,7 +165,7 @@ fn test_single_signature_auto_execute() {
     let admin = Address::generate(&env);
     let signer1 = Address::generate(&env);
 
-    let client = setup_test_contract(&env, &admin);
+    let client = setup_test_contract_with_admin(&env, &admin);
 
     // Set up 1-of-1 (auto-execute)
     let signers = vec![&env, signer1.clone()];
